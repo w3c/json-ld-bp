@@ -634,6 +634,25 @@
   <h3>Publishing contexts</h3>
   <p>Publishers can use <a>referenced contexts</a>, <a>inline contexts</a>, or both.</p>
   <h4>Referenced contexts</h4>
+  <div class="pro-contra">
+    <div>
+      <h5>Benefits</h5>
+      <ol>
+        <li><strong>Shared maintenance</strong><br>
+          A publisher can maintain one context for many documents.</li>
+        <li><strong>HTTP caching</strong><br>
+          Clients can <a href="#cache-context">cache</a> a context and reuse it across documents.</li>
+      </ol>
+    </div>
+    <div>
+      <h5>Tradeoffs</h5>
+      <ol>
+        <li><strong>Context resolution</strong><br>
+          Clients need a way to <a href="#consuming">resolve the reference</a>,
+          such as a network fetch or a local catalog.</li>
+      </ol>
+    </div>
+  </div>
   <div class="practice">
     <p class="practicedesc">
       <span class="practicelab" id="stable-context-versions">If publishing a referenced context document, keep it immutable and versioned</span>
@@ -687,33 +706,14 @@
   </script>
   <p>The first context version and its dependencies remain available and unchanged,
     so consumers can continue to process [[[#first-context-version]]] using the original definitions.</p>
-  <div class="pro-contra">
-    <div>
-      <h5>Benefits</h5>
-      <ol>
-        <li><strong>Shared maintenance</strong><br>
-          A publisher can maintain one context for many documents.</li>
-        <li><strong>HTTP caching</strong><br>
-          Clients can <a href="#cache-context">cache</a> a context and reuse it across documents.</li>
-      </ol>
-    </div>
-    <div>
-      <h5>Tradeoffs</h5>
-      <ol>
-        <li><strong>Context resolution</strong><br>
-          Clients need a way to <a href="#consuming">resolve the reference</a>,
-          such as a network fetch or a local catalog.</li>
-      </ol>
-    </div>
-  </div>
   <h4>Inline contexts</h4>
   <div class="pro-contra">
     <div>
       <h5>Benefits</h5>
       <ol>
-        <li><strong>Fewer context requests</strong><br>
-          Inlined definitions do not require separate requests,
-          reducing the <a href="#risk-server-overload">load on the context server</a>.</li>
+        <li><strong>Self-contained context definitions</strong><br>
+          When a document includes all the context definitions it needs, consumers can process it
+          without fetching a separate context document.</li>
       </ol>
     </div>
     <div>

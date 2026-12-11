@@ -656,9 +656,13 @@
   <div class="practice">
     <p class="practicedesc">
       <span class="practicelab" id="stable-context-versions">If publishing a referenced context document, keep it immutable and versioned</span>
-      Publishers SHOULD keep each <a>referenced context</a> available and unchanged at its URL.
-      Publish changed definitions at a new URL.
-      Apply the same rule to every context it references, directly or indirectly.</p>
+      Publishers SHOULD do all of the following:
+    </p>
+    <ul>
+      <li>Keep each <a>referenced context</a> available and unchanged at its original URL.</li>
+      <li>Publish changed definitions at a new URL.</li>
+      <li>Apply the same rule to every context it references, directly or indirectly.</li>
+    </ul>
   </div>
   <p>This avoids outdated definitions in <a href="#cache-context">cached contexts</a>
     when a publisher releases a new version.</p>

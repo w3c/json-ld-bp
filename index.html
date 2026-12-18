@@ -197,6 +197,10 @@
       Terms may be generally defined as any valid JSON string
       other than a JSON-LD keyword.
     </dd>
+    <dt><dfn>inline context</dfn></dt>
+    <dd>A context definition included in the document.</dd>
+    <dt><dfn>referenced context</dfn></dt>
+    <dd>A context identified by a URI.</dd>
     <dt><dfn>Linked Data</dfn></dt>
     <dd>
       Linked Data [[linked-data]] is a way to create
@@ -267,6 +271,115 @@
       Unless specified within the <a>JSON-LD Context</a>,
       multiple array values SHOULD be presumed to be unordered. (See <cite><a href="http://www.w3.org/TR/json-ld/#lists-and-sets">Lists and Sets</a></cite> in [[JSON-LD]]).</p>
   </div>
+
+  <h3>Choosing a context</h3>
+  <p>Authors can reuse a shared context, publish their own context alongside the data,
+    or include definitions directly in the document.</p>
+
+  <h4>Reference a shared context</h4>
+  <div class="pro-contra">
+    <div>
+      <h5>Benefits</h5>
+      <p>Authors who adopt the same <a>referenced context</a> use the same terms
+        for the same IRIs. Consumers can reuse a single <a href="#cache-context">cached copy</a>
+        across documents from different publishers.</p>
+    </div>
+    <div>
+      <h5>Tradeoffs</h5>
+      <p>Authors depend on the context publisher to maintain the definitions and keep them available.
+        Consumers need a way to <a href="#consuming">resolve the reference</a>.</p>
+    </div>
+  </div>
+
+  <h4>Reference a context published alongside the data</h4>
+  <div class="pro-contra">
+    <div>
+      <h5>Benefits</h5>
+      <p>Authors control the definitions and can maintain them in one place for many documents.
+        Consumers can <a href="#same-origin-contexts">fetch the context from the same origin</a>
+        as the data and reuse it.</p>
+    </div>
+    <div>
+      <h5>Tradeoffs</h5>
+      <p>The publisher must <a href="#dereferencable-entities">maintain a stable URL</a>
+        for the context. Consumers still need to resolve a separate document.</p>
+    </div>
+  </div>
+
+  <h4>Include an inline context</h4>
+  <div class="pro-contra">
+    <div>
+      <h5>Benefits</h5>
+      <ol>
+        <li><strong>Self-contained context definitions</strong><br>
+          When a document includes all the context definitions it needs, consumers can process it
+          without resolving a separate context document.</li>
+      </ol>
+    </div>
+    <div>
+      <h5>Tradeoffs</h5>
+      <ol>
+        <li><strong>Larger documents</strong><br>
+          Each document carries its own definitions, increasing its size.</li>
+        <li><strong>Repeated maintenance</strong><br>
+          Authors must copy each revised definition into every document that needs the revision.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="practice">
+    <p class="practicedesc">
+      <span class="practicelab" id="inline-contexts">Consider including context definitions in the document</span>
+      An <a>inline context</a> can still reference other contexts. To make a document self-contained:</p>
+    <ul>
+      <li>Include all required context definitions in the document.</li>
+      <li>Avoid remote context references, including <code>@import</code>,
+        in nested and scoped contexts as well.</li>
+      <li>Omit the <a data-cite="JSON-LD11#interpreting-json-as-json-ld">context Link header</a>.</li>
+    </ul>
+  </div>
+  <pre class="example"
+       data-transform="updateExample"
+       title="A document with an inline context">
+    {
+      "@context": {
+        "name": "https://schema.org/name"
+      },
+      "name": "Carol"
+    }
+  </pre>
+
+  <h4>Combine contexts</h4>
+  <p>Use an array to combine these approaches. In this document from
+    <code>https://example.org/people/alice</code>, a shared context defines <code>name</code>,
+    the publisher’s context defines <code>memberSince</code>, and an inline context defines
+    <code>nickname</code>. Processors apply the contexts in array order.</p>
+  <pre id="combined-contexts" class="example" title="Combining shared, same-origin and inline definitions">
+    {
+      "@context": [
+        "https://example.net/people.jsonld",
+        "https://example.org/members.jsonld",
+        { "nickname": "http://xmlns.com/foaf/0.1/nick" }
+      ],
+      "name": "Alice",
+      "memberSince": "2020",
+      "nickname": "Al"
+    }
+  </pre>
+  <script type="application/json" data-context-url="https://example.net/people.jsonld">
+    { "@context": { "name": "https://schema.org/name" } }
+  </script>
+  <script type="application/json" data-context-url="https://example.org/members.jsonld">
+    { "@context": { "memberSince": "https://example.org/terms/memberSince" } }
+  </script>
+  <script type="application/json" class="example"
+          title="Expansion using all three contexts"
+          data-result-for="Combining shared, same-origin and inline definitions">
+    [{
+      "https://schema.org/name": [{"@value": "Alice"}],
+      "https://example.org/terms/memberSince": [{"@value": "2020"}],
+      "http://xmlns.com/foaf/0.1/nick": [{"@value": "Al"}]
+    }]
+  </script>
 
   <h3>Map to well-known identifiers</h3>
   <div class="practice">
@@ -522,7 +635,7 @@
       }
     }
   </pre>
-  <p>If not defined as such in a referenced context,
+  <p>If not defined as such in a <a>referenced context</a>,
     terms may be (re-) defined in a local context:</p>
   <pre class="example"
        data-transform="updateExample"
@@ -632,19 +745,74 @@
     <p class="practicedesc">
       <span class="practicelab" id="dereferencable-entities">Provide a representation of the entity related by URL</span>
       When dereferencing an entity related via a URL,
-      the location SHOULD provide a representation of that entity.</p>
+      the location SHOULD provide a representation of that entity.
+      This includes both shared contexts and contexts published alongside the data.</p>
+    <p>Publishers SHOULD preserve the meaning of existing documents when updating
+      a <a>referenced context</a>, including any contexts it references.
+      For breaking changes, publishers SHOULD use a new URL and keep the previous
+      version available at its original URL.</p>
   </div>
-  <p class="note">This practices replicates that described in [[ld-bp]]
+  <p class="note">This practice follows the guidance in [[ld-bp]]
     <a data-cite="ld-bp#uri-design-principles">
       Provide at least one machine-readable representation
       of the resource identified by the URI
     </a>.</p>
-  <p>Corollaries to this best practice is that
+  <p>One corollary of this best practice is that
     Cool URIs don't change [[cooluris]],
     meaning that URLs describing entities SHOULD be stable
     and not depend on variable information.
     Also, the URL used to identify an entity is the best API endpoint of that entity
     (see also <a href="#api-versioning" class="sectionRef"></a>).</p>
+
+  <p>Publishers should document which changes they consider compatible.
+    For example, a publisher might allow new terms but guarantee that existing terms
+    keep their mappings. Applications that require reproducible expansion can use
+    immutable, versioned contexts, including all their dependencies.</p>
+  <p>Suppose the first version maps <code>name</code> to <code>https://schema.org/name</code>.
+    Mapping it to <code>https://schema.org/givenName</code> would reinterpret existing names
+    as given names, so the publisher assigns the second version a new URL.</p>
+  <pre id="first-context-version" class="example" title="Document using the first context version">
+    {
+      "@context": "https://example.org/contexts/person/v1.jsonld",
+      "name": "Alice"
+    }
+  </pre>
+  <p>Changing only the context URL changes how the same data expands:</p>
+  <pre class="example" title="Document using the second context version">
+    {
+      "@context": "https://example.org/contexts/person/v2.jsonld",
+      "name": "Alice"
+    }
+  </pre>
+  <script type="application/json" data-context-url="https://example.org/contexts/person/v1.jsonld">
+    {
+      "@context": {
+        "name": "https://schema.org/name"
+      }
+    }
+  </script>
+  <script type="application/json" data-context-url="https://example.org/contexts/person/v2.jsonld">
+    {
+      "@context": {
+        "name": "https://schema.org/givenName"
+      }
+    }
+  </script>
+  <script type="application/json" class="example"
+          title="Expansion using the first context version"
+          data-result-for="Document using the first context version">
+    [{
+      "https://schema.org/name": [{"@value": "Alice"}]
+    }]
+  </script>
+  <script type="application/json" class="example"
+          title="Expansion using the second context version"
+          data-result-for="Document using the second context version">
+    [{
+      "https://schema.org/givenName": [{"@value": "Alice"}]
+    }]
+  </script>
+  <p>Consumers can still expand [[[#first-context-version]]] with the original mapping.</p>
 </section>
 
 <section class="informative">
@@ -655,8 +823,7 @@
     JSON-LD does allow the use of various algorithms
     to re-shape a JSON-LD document.
     These require the use of the <a>JSON-LD Context</a>,
-    which is typically provided as a <em>referenced context</em>:
-    a context identified by a URI.</p>
+    which is typically provided as a <a>referenced context</a>.</p>
 
   <pre class="example"
        data-transform="updateExample"
@@ -743,6 +910,17 @@
     needs its own retained copy when the process does not keep that cache.
     (See also [[json-ld-best-practice-caching]].)</p>
 
+  <h3 id="same-origin-contexts">Fetch contexts from the same origin as the data</h3>
+  <p>When an application chooses to retrieve data from a particular origin,
+    it can limit network requests for contexts to that origin.
+    Apply the same restriction to redirects and to references within contexts.</p>
+  <p>For [[[#combined-contexts]]], the application could fetch
+    <code>https://example.org/members.jsonld</code> and resolve
+    <code>https://example.net/people.jsonld</code> from a vetted local catalog.
+    If the catalog lacks that context, processing fails under this policy.</p>
+  <p>For data received in a message or upload, a URL in the document alone
+    does not establish permission to contact that origin.</p>
+
   <h3>Use Vetted Contexts</h3>
   <p>Some deployments cannot rely on network resolution at all:
     for example air-gapped or offline systems,
@@ -759,6 +937,7 @@
       and use a document loader that resolves only those approved mappings.
       An attempt to resolve any other context URI SHOULD trigger an error.</p>
   </div>
+  <p>Applications that require approved inline definitions also need a policy for those definitions.</p>
 
 </section>
 
